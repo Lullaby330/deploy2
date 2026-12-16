@@ -11,6 +11,10 @@ from config import DB_URI, OWNER
 
 engine = create_engine(DB_URI, client_encoding="utf8")
 SettingsBase = declarative_base()
+
+# FIX: Bind metadata to engine BEFORE creating tables
+SettingsBase.metadata.bind = engine
+
 SettingsSession = scoped_session(sessionmaker(bind=engine, autoflush=False))
 
 LOCK = threading.RLock()
@@ -26,7 +30,8 @@ class BotSettings(SettingsBase):
         self.value = value
 
 
-BotSettings.__table__.create(checkfirst=True)
+# FIX: Create table after binding engine
+BotSettings.__table__.create(bind=engine, checkfirst=True)
 
 
 def get_value(key: str) -> str:
